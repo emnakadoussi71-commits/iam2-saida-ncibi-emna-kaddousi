@@ -227,3 +227,5 @@ Running 21 checks on your project...
 - [PROJECT.md](./PROJECT.md) — Vision, architecture, and academic requirements mapping
 - [DATA-MODEL.md](./DATA-MODEL.md) — SQLite migrations, Firestore schema, and offline sync strategy
 - [firestore.rules](./firestore.rules) — Production Cloud Firestore ownership rules
+#   i a m 2 - s a i d a - n c i b i - e m n a - k a d d o u s i  
+ 
