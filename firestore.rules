@@ -1,0 +1,70 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidNonEmptyString(value, maxLen) {
+      return value is string && value.size() > 0 && value.size() <= maxLen;
+    }
+
+    // Users collection: each student can only read and write their own profile document.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && isValidNonEmptyString(request.resource.data.email, 254)
+        && isValidNonEmptyString(request.resource.data.displayName, 100);
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && isValidNonEmptyString(request.resource.data.displayName, 100);
+      allow delete: if isOwner(userId);
+    }
+
+    // Enrollments collection: document ID convention `{userId}_{courseId}`.
+    // Only the owning student can read, create, update, or delete their enrollments.
+    match /enrollments/{enrollmentId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && isValidNonEmptyString(request.resource.data.courseId, 120)
+        && request.resource.data.progress is number
+        && request.resource.data.progress >= 0
+        && request.resource.data.progress <= 100;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.progress is number
+        && request.resource.data.progress >= 0
+        && request.resource.data.progress <= 100;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Learning progress collection: per-lesson completion records owned by the student.
+    match /learning_progress/{progressId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && isValidNonEmptyString(request.resource.data.courseId, 120)
+        && isValidNonEmptyString(request.resource.data.lessonId, 120)
+        && request.resource.data.completed is bool;
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.completed is bool;
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Default deny for everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

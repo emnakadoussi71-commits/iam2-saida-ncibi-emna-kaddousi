@@ -1,98 +1,210 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+import { Button } from '@/components/Button';
+import { LoadingState } from '@/components/StateViews';
+import { useAuth } from '@/features/auth/AuthContext';
+import { Colors, Radii, Shadows, Spacing, Typography } from '@/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { Redirect, router } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+const HIGHLIGHTS = [
+  {
+    icon: 'library-outline' as const,
+    color: Colors.secondary,
+    bg: Colors.secondarySoft,
+    title: 'Curated University Courses',
+    desc: 'Structured modules across CS, Math, Design, Business, and Science.',
+  },
+  {
+    icon: 'cloud-offline-outline' as const,
+    color: Colors.accent,
+    bg: Colors.accentSoft,
+    title: 'Study Anytime Offline',
+    desc: 'Lessons, quizzes, and saved textbooks live locally in SQLite.',
+  },
+  {
+    icon: 'notifications-outline' as const,
+    color: Colors.success,
+    bg: Colors.successSoft,
+    title: 'Smart Study Reminders',
+    desc: 'Build daily momentum with customizable local notifications.',
+  },
+];
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
+export default function WelcomeScreen() {
+  const { user, isLoading, continueOfflineDemo } = useAuth();
+  const [startingOffline, setStartingOffline] = useState(false);
+
+  if (isLoading) {
     return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+      <SafeAreaView style={styles.safeArea}>
+        <LoadingState message="Preparing LearnNow..." />
+      </SafeAreaView>
     );
   }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+
+  if (user) {
+    return <Redirect href="/(tabs)/home" />;
+  }
+
+  const handleContinueOffline = async () => {
+    setStartingOffline(true);
+    try {
+      await continueOfflineDemo();
+      router.replace('/(tabs)/home');
+    } finally {
+      setStartingOffline(false);
+    }
+  };
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.heroCard}>
+          <View style={styles.brandRow}>
+            <View style={styles.logoBadge}>
+              <Ionicons name="school" size={28} color={Colors.textInverse} />
+            </View>
+            <Text style={styles.brandName}>LearnNow</Text>
+          </View>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+          <Text style={styles.heroTitle}>
+            Master new skills,{'\n'}even offline.
+          </Text>
+          <Text style={styles.heroSubtitle}>
+            Discover structured courses, practice with instant quizzes, save reference
+            textbooks, and track your academic progress in one focused workspace.
+          </Text>
+        </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+        <View style={styles.highlightList}>
+          {HIGHLIGHTS.map((item) => (
+            <View key={item.title} style={styles.highlightRow}>
+              <View style={[styles.highlightIcon, { backgroundColor: item.bg }]}>
+                <Ionicons name={item.icon} size={22} color={item.color} />
+              </View>
+              <View style={styles.highlightText}>
+                <Text style={styles.highlightTitle}>{item.title}</Text>
+                <Text style={styles.highlightDesc}>{item.desc}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+        <View style={styles.ctaGroup}>
+          <Button
+            title="Create Student Account"
+            onPress={() => router.push('/register')}
+            variant="secondary"
+            size="lg"
+            fullWidth
+            icon={<Ionicons name="person-add-outline" size={18} color={Colors.textInverse} />}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
+          <Button
+            title="Sign In"
+            onPress={() => router.push('/login')}
+            variant="outline"
+            size="lg"
+            fullWidth
           />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+          <Button
+            title="Continue in Offline Mode"
+            onPress={handleContinueOffline}
+            variant="ghost"
+            size="md"
+            loading={startingOffline}
+            fullWidth
+            icon={<Ionicons name="flash-outline" size={16} color={Colors.secondary} />}
+          />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    backgroundColor: Colors.background,
   },
-  heroSection: {
+  container: {
+    flexGrow: 1,
+    padding: Spacing.xl,
+    justifyContent: 'space-between',
+    gap: Spacing.xxl,
+  },
+  heroCard: {
+    backgroundColor: Colors.primary,
+    borderRadius: Radii.xxl,
+    padding: Spacing.xxl,
+    gap: Spacing.lg,
+    ...Shadows.elevated,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  logoBadge: {
+    width: 48,
+    height: 48,
+    borderRadius: Radii.md,
+    backgroundColor: Colors.secondary,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  brandName: {
+    ...Typography.h2,
+    color: Colors.textInverse,
+    letterSpacing: -0.2,
+  },
+  heroTitle: {
+    ...Typography.hero,
+    color: Colors.textInverse,
+  },
+  heroSubtitle: {
+    ...Typography.body,
+    color: '#CBD5E1',
+  },
+  highlightList: {
+    gap: Spacing.md,
+  },
+  highlightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    backgroundColor: Colors.surface,
+    padding: Spacing.lg,
+    borderRadius: Radii.lg,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    ...Shadows.card,
+  },
+  highlightIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: Radii.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  highlightText: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    gap: 2,
   },
-  title: {
-    textAlign: 'center',
+  highlightTitle: {
+    ...Typography.bodySemibold,
+    color: Colors.text,
   },
-  code: {
-    textTransform: 'uppercase',
+  highlightDesc: {
+    ...Typography.caption,
+    color: Colors.textSecondary,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  ctaGroup: {
+    gap: Spacing.sm + 2,
+    paddingBottom: Spacing.sm,
   },
 });
